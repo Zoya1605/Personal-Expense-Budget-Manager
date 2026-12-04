@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Expense &amp; Budget Manager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Personal Expense &amp; Budget Manager</h1>
+        <p class="subtitle">Track daily spending, manage category budgets, and monitor monthly cash flow</p>
+      </div>
+      <span id="storageBadge" class="badge badge-php">Backend: PHP API</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Budget Summary">
+      <article class="card kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Monthly Budget</span>
+          <button type="button" id="editBudgetBtn" class="btn-link">Edit</button>
+        </div>
+        <div class="kpi-value" id="kpiBudget">₹25,000</div>
+        <form id="budgetForm" class="budget-inline hidden">
+          <input type="number" id="budgetInput" min="100" step="100" required placeholder="Enter budget" />
+          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+        </form>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="kpi-label">Total Spent</span>
+        <div class="kpi-value text-danger" id="kpiSpent">₹0</div>
+        <span class="kpi-meta" id="kpiCount">0 transactions</span>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="kpi-label">Remaining Balance</span>
+        <div class="kpi-value text-success" id="kpiRemaining">₹25,000</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="budgetProgressBar" style="width: 0%"></div>
+        </div>
+      </article>
+
+      <article class="card kpi-card">
+        <span class="kpi-label">Top Spending Category</span>
+        <div class="kpi-value" id="kpiTopCategory">—</div>
+        <span class="kpi-meta" id="kpiTopAmount">₹0 spent</span>
+      </article>
+    </section>
+
+    <!-- Main Two-Column Workspace -->
+    <section class="workspace-grid">
+      <!-- Left: Add / Edit Expense Form + Category Breakdown -->
+      <div class="left-stack">
+        <article class="card">
+          <h2 id="formTitle">Add New Expense</h2>
+          <form id="expenseForm" novalidate>
+            <input type="hidden" id="expenseId" />
+
+            <div class="form-group">
+              <label for="title">Expense Title *</label>
+              <input type="text" id="title" name="title" placeholder="e.g., Grocery Shopping, Broadband Bill" required maxlength="80" />
+              <small class="error-msg" id="titleError"></small>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="amount">Amount (₹) *</label>
+                <input type="number" id="amount" name="amount" placeholder="e.g., 1250" min="1" step="0.01" required />
+                <small class="error-msg" id="amountError"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="date">Date *</label>
+                <input type="date" id="date" name="date" required />
+                <small class="error-msg" id="dateError"></small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="category">Category *</label>
+                <select id="category" name="category" required>
+                  <option value="">Select category</option>
+                  <option value="Food & Dining">Food &amp; Dining</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Utilities & Bills">Utilities &amp; Bills</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Education">Education</option>
+                  <option value="Health & Fitness">Health &amp; Fitness</option>
+                  <option value="Entertainment">Entertainment</option>
+                </select>
+                <small class="error-msg" id="categoryError"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="paymentMode">Payment Mode</label>
+                <select id="paymentMode" name="paymentMode">
+                  <option value="UPI">UPI</option>
+                  <option value="Debit Card">Debit Card</option>
+                  <option value="Credit Card">Credit Card</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Net Banking">Net Banking</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="notes">Notes (Optional)</label>
+              <input type="text" id="notes" name="notes" placeholder="Short description or merchant note" maxlength="120" />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submitBtn">Add Expense</button>
+              <button type="button" class="btn btn-secondary hidden" id="cancelEditBtn">Cancel</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2>Category Breakdown</h2>
+          <div id="categoryBreakdown" class="breakdown-list">
+            <p class="empty-state">No expenses recorded yet.</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Right: Filter Controls + Transactions Table -->
+      <article class="card">
+        <div class="table-header">
+          <h2>Expense Ledger</h2>
+          <div class="filter-bar">
+            <input type="search" id="searchInput" placeholder="Search title or notes..." aria-label="Search expenses" />
+            <select id="filterCategory" aria-label="Filter by category">
+              <option value="ALL">All Categories</option>
+              <option value="Food & Dining">Food &amp; Dining</option>
+              <option value="Transport">Transport</option>
+              <option value="Utilities & Bills">Utilities &amp; Bills</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Education">Education</option>
+              <option value="Health & Fitness">Health &amp; Fitness</option>
+              <option value="Entertainment">Entertainment</option>
+            </select>
+            <select id="sortOrder" aria-label="Sort expenses">
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="amount-desc">Highest Amount</option>
+              <option value="amount-asc">Lowest Amount</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="alertBanner" class="alert hidden" role="status"></div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Title &amp; Notes</th>
+                <th>Category</th>
+                <th>Mode</th>
+                <th class="text-right">Amount</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody">
+              <tr>
+                <td colspan="6" class="empty-state">Loading expenses...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
